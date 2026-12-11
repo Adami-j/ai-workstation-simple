@@ -1,0 +1,17 @@
+---
+- name: Maintain AI Workstation
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Update package cache
+      ansible.builtin.apt:
+        update_cache: true
+
+    - name: Upgrade installed packages
+      ansible.builtin.apt:
+        upgrade: safe
+
+    - name: Clean package cache
+      ansible.builtin.apt:
+        autoclean: true

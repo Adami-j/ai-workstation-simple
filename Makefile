@@ -1,11 +1,29 @@
-.PHONY: bootstrap install check doctor
+.DEFAULT_GOAL := help
+
+.PHONY: bootstrap install check doctor update help
 
 bootstrap:
 	bash bootstrap.sh
+
 install:
 	cd ansible && ansible-playbook playbooks/workstation.yml --ask-become-pass
 
 check:
 	cd ansible && ansible-playbook playbooks/workstation.yml --syntax-check
+	cd ansible && ansible-playbook playbooks/maintenance.yml --syntax-check
+
 doctor:
 	bash scripts/doctor.sh
+
+update:
+	cd ansible && ansible-playbook playbooks/maintenance.yml --ask-become-pass
+
+help:
+	@echo "AI Workstation"
+	@echo ""
+	@echo "make bootstrap  - Install prerequisites"
+	@echo "make install    - Provision workstation"
+	@echo "make check      - Validate Ansible playbooks"
+	@echo "make doctor     - Check workstation health"
+	@echo "make update     - Update system packages"
+	@echo "make help       - Display available commands"
