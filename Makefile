@@ -1,4 +1,4 @@
-.PHONY: bootstrap
+.PHONY: bootstrap install check doctor
 
 bootstrap:
 	bash bootstrap.sh
@@ -7,3 +7,5 @@ install:
 
 check:
 	cd ansible && ansible-playbook playbooks/workstation.yml --syntax-check
+doctor:
+	bash scripts/doctor.sh
