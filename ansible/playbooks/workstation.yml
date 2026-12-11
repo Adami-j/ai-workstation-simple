@@ -1,0 +1,6 @@
+---
+- name: Configure AI Workstation
+  hosts: all
+
+  roles:
+    - common
