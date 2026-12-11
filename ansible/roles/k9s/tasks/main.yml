@@ -1,0 +1,19 @@
+---
+- name: Download K9s package
+  become: true
+  ansible.builtin.get_url:
+    url: "https://github.com/derailed/k9s/releases/download/{{ k9s_version }}/k9s_linux_amd64.deb"
+    dest: "/var/tmp/k9s-{{ k9s_version }}.deb"
+    checksum: "{{ k9s_checksum }}"
+    mode: "0644"
+
+- name: Install K9s
+  become: true
+  ansible.builtin.apt:
+    deb: "/var/tmp/k9s-{{ k9s_version }}.deb"
+    state: present
+
+- name: Verify K9s installation
+  ansible.builtin.command:
+    cmd: k9s version
+  changed_when: false

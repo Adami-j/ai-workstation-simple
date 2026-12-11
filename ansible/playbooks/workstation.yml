@@ -8,3 +8,4 @@
     - gpu
     - kubernetes
     - helm
+    - k9s
