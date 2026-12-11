@@ -1,0 +1,24 @@
+---
+- name: Check Helm installation
+  ansible.builtin.stat:
+    path: /usr/local/bin/helm
+  register: helm_binary
+
+- name: Download Helm installer
+  become: true
+  ansible.builtin.get_url:
+    url: https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4
+    dest: /var/tmp/helm-install.sh
+    mode: "0700"
+  when: not helm_binary.stat.exists
+
+- name: Install Helm
+  become: true
+  ansible.builtin.command:
+    cmd: /bin/bash /var/tmp/helm-install.sh
+    creates: /usr/local/bin/helm
+
+- name: Verify Helm installation
+  ansible.builtin.command:
+    cmd: helm version
+  changed_when: false
