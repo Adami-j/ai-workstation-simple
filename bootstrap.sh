@@ -26,7 +26,7 @@ export PATH="$HOME/.local/bin:$PATH"
 echo "[INFO] Installing Ansible..."
 
 if ! command -v ansible >/dev/null 2>&1; then
-    pipx install --include-deps ansible
+    pipx install ansible-core==2.22.1
 else
     echo "[INFO] Ansible is already installed."
 fi

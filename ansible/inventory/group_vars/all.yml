@@ -1,3 +1,11 @@
 ---
+# Kubernetes
+k3s_version: "v1.37.3+k3s1"
+k3s_admin_group: k3s-admin
+
+# Helm
+helm_version: "v4.3.3"
+
+# K9s
 k9s_version: "v0.60.0"
 k9s_checksum: "sha256:f597c9a94fbf76b299f468c407dfd9bb873942054197adac36f03fa9d791930a"

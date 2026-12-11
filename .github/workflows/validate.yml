@@ -22,7 +22,7 @@ jobs:
           sudo apt-get install -y shellcheck pipx make
 
       - name: Install Ansible
-        run: pipx install ansible
+        run: pipx install ansible-core==2.22.1
 
       - name: Validate shell scripts
         run: shellcheck bootstrap.sh scripts/*.sh

@@ -15,7 +15,7 @@
 - name: Install Helm
   become: true
   ansible.builtin.command:
-    cmd: /bin/bash /var/tmp/helm-install.sh
+    cmd: /bin/bash /var/tmp/helm-install.sh --version {{ helm_version }}
     creates: /usr/local/bin/helm
 
 - name: Verify Helm installation

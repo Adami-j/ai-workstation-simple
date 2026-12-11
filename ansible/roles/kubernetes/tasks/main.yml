@@ -30,7 +30,7 @@
   ansible.builtin.command:
     cmd: /bin/sh /var/tmp/k3s-install.sh
   environment:
-    INSTALL_K3S_CHANNEL: "{{ k3s_channel }}"
+    INSTALL_K3S_VERSION: "{{ k3s_version }}"
     K3S_KUBECONFIG_MODE: "640"
     K3S_KUBECONFIG_GROUP: "{{ k3s_admin_group }}"
   when: not k3s_service.stat.exists
