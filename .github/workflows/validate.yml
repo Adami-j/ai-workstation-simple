@@ -1,0 +1,31 @@
+---
+name: Validate Workstation
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-26.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck pipx make
+
+      - name: Install Ansible
+        run: pipx install ansible
+
+      - name: Validate bootstrap script
+        run: shellcheck bootstrap.sh
+
+      - name: Validate Ansible playbook
+        run: make check
