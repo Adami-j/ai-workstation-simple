@@ -39,7 +39,15 @@ running on Ubuntu 26.04 LTS through WSL2.
 
 Docker Desktop is not required.
 
-## Installation
+
+## Clean Installation Testing
+
+The workstation has been successfully provisioned and tested
+on a fresh Ubuntu 26.04 LTS WSL2 distribution.
+
+Before testing, stop other WSL distributions to avoid
+potential networking and Kubernetes port conflicts.
+
 
 Clone the repository:
 
@@ -48,25 +56,61 @@ git clone <repository-url>
 cd ai-workstation-simple
 ```
 
-Install the prerequisites:
+
+### Validation
 
 ```bash
 bash bootstrap.sh
-```
-
-Provision the workstation:
-
-```bash
+make check
 make install
 ```
 
 Restart the WSL session to refresh user permissions.
 
-Validate the installation:
-
 ```bash
 make doctor
+make install
 ```
+
+### Functional smoke tests
+
+Docker:
+
+```bash
+docker run --rm hello-world
+```
+
+NVIDIA GPU:
+
+```bash
+docker run --rm --gpus all ubuntu:24.04 nvidia-smi
+```
+
+Kubernetes:
+
+```bash
+kubectl run smoke-test --image=nginx:alpine
+kubectl wait --for=condition=Ready pod/smoke-test --timeout=120s
+kubectl delete pod smoke-test
+```
+
+Helm:
+
+```bash
+helm list --all-namespaces
+```
+
+### Tested Environment
+
+- Ubuntu 26.04 LTS
+- WSL2
+- NVIDIA GeForce RTX 5080
+- Docker Engine 29.10.2
+- Ansible Core 2.22.1
+- K3s v1.37.3+k3s1
+- Helm v4.3.3
+- K9s v0.60.0
+
 
 ## Available Commands
 
