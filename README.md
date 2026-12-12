@@ -15,6 +15,8 @@ running on Ubuntu 26.04 LTS through WSL2.
 - Web-based Kubernetes administration
 - Local HTTPS routing for Kubernetes applications
 - Automated local certificate provisioning
+- Native GPU allocation for Kubernetes workloads
+- CUDA compute support
 
 ## Technology Stack
 
@@ -35,6 +37,8 @@ running on Ubuntu 26.04 LTS through WSL2.
 | Local certificates | mkcert |
 | Persistent network forwarding | Systemd |
 | Continuous integration | GitHub Actions |
+| Kubernetes GPU management | NVIDIA Device Plugin |
+| Kubernetes GPU runtime | NVIDIA Container Runtime |
 
 ## Prerequisites
 
@@ -220,6 +224,36 @@ Use the generated token to authenticate.
 The token is requested with a validity of one hour and provides
 cluster administration permissions through Kubernetes RBAC.
 
+## Kubernetes GPU Support
+
+Kubernetes GPU workloads are supported through the NVIDIA
+Container Runtime and NVIDIA Device Plugin.
+
+The default container runtime remains unchanged.
+GPU workloads explicitly select the NVIDIA RuntimeClass
+and request GPU resources.
+
+```yaml
+spec:
+  runtimeClassName: nvidia
+  containers:
+    - name: gpu-workload
+      image: <cuda-compatible-image>
+      resources:
+        limits:
+          nvidia.com/gpu: 1
+```
+
+Check allocatable GPU resources:
+
+```bash
+kubectl get nodes \
+    -o custom-columns='NAME:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu'
+```
+
+GPU access and CUDA computation have been validated
+on an NVIDIA GeForce RTX 5080.
+
 ## Available Commands
 
 | Command | Description |
@@ -258,6 +292,7 @@ cluster administration permissions through Kubernetes RBAC.
 │       ├── k9s/
 │       ├── networking/
 │       ├── certificates/
+│       ├── kubernetes_gpu/
 │       └── headlamp/
 ├── scripts/
 │   ├── doctor.sh
@@ -452,7 +487,9 @@ or production environments.
 ## Known Limitations
 
 - Currently targets WSL2 and NVIDIA GPUs on amd64.
-- Kubernetes GPU workloads require additional configuration.
+- GPU workloads must explicitly select the NVIDIA RuntimeClass.
+- GPU allocation is exclusive by default.
+- GPU sharing and time-slicing are not configured.
 - Existing K3s and Helm installations are not automatically upgraded.
 - CI does not perform full workstation provisioning.
 - Traefik relies on a persistent systemd-managed port-forward.

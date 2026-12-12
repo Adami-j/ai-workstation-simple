@@ -63,6 +63,24 @@ check "Headlamp HTTPS endpoint" curl \
     --cacert "$PKI_DIR/rootCA.pem" \
     --resolve k8s.dev.localhost:443:127.0.0.1 \
     https://k8s.dev.localhost/
+
+# Kubernetes GPU
+check "NVIDIA RuntimeClass" kubectl get runtimeclass nvidia
+
+check "NVIDIA Device Plugin" kubectl rollout status \
+    daemonset/nvidia-device-plugin \
+    -n kube-system --timeout=30s
+
+check_kubernetes_gpu() {
+    local gpu_count
+
+    gpu_count=$(kubectl get nodes \
+        -o 'jsonpath={.items[0].status.allocatable.nvidia\.com/gpu}') || return 1
+
+    [[ "$gpu_count" =~ ^[0-9]+$ ]] && (( gpu_count > 0 ))
+}
+
+check "Kubernetes GPU allocation" check_kubernetes_gpu
 echo
 
 if (( errors > 0 )); then
