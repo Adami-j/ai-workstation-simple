@@ -9,3 +9,9 @@ helm_version: "v4.3.3"
 # K9s
 k9s_version: "v0.60.0"
 k9s_checksum: "sha256:f597c9a94fbf76b299f468c407dfd9bb873942054197adac36f03fa9d791930a"
+
+# Local networking
+workstation_domain: "dev.localhost"
+
+# Certificates
+workstation_pki_dir: "{{ ansible_facts['env']['HOME'] }}/.local/share/ai-workstation/pki"

@@ -1,0 +1,72 @@
+---
+- name: Install mkcert
+  become: true
+  ansible.builtin.apt:
+    name: mkcert
+    state: present
+
+- name: Create private certificate directory
+  ansible.builtin.file:
+    path: "{{ workstation_pki_dir }}"
+    state: directory
+    mode: "0700"
+
+- name: Generate wildcard certificate
+  ansible.builtin.command:
+    argv:
+      - mkcert
+      - -cert-file
+      - "{{ workstation_pki_dir }}/wildcard.pem"
+      - -key-file
+      - "{{ workstation_pki_dir }}/wildcard-key.pem"
+      - "*.{{ workstation_domain }}"
+      - "{{ workstation_domain }}"
+    creates: "{{ workstation_pki_dir }}/wildcard.pem"
+  environment:
+    CAROOT: "{{ workstation_pki_dir }}"
+
+- name: Wait for Traefik TLSStore CRD
+  become: true
+  ansible.builtin.command:
+    cmd: >
+      k3s kubectl wait
+      --for=condition=Established
+      crd/tlsstores.traefik.io
+      --timeout=120s
+  changed_when: false
+
+- name: Create TLS secret
+  become: true
+  ansible.builtin.shell:
+    cmd: |
+      set -o pipefail
+      k3s kubectl create secret tls workstation-tls \
+        --namespace kube-system \
+        --cert={{ (workstation_pki_dir ~ '/wildcard.pem') | quote }} \
+        --key={{ (workstation_pki_dir ~ '/wildcard-key.pem') | quote }} \
+        --dry-run=client -o yaml |
+      k3s kubectl apply -f -
+    executable: /bin/bash
+  register: tls_secret
+  changed_when: >
+    'created' in tls_secret.stdout or
+    'configured' in tls_secret.stdout
+  no_log: true
+
+- name: Configure Traefik default TLS store
+  become: true
+  ansible.builtin.command:
+    cmd: k3s kubectl apply -f -
+    stdin: |
+      apiVersion: traefik.io/v1alpha1
+      kind: TLSStore
+      metadata:
+        name: default
+        namespace: kube-system
+      spec:
+        defaultCertificate:
+          secretName: workstation-tls
+  register: tls_store
+  changed_when: >
+    'created' in tls_store.stdout or
+    'configured' in tls_store.stdout

@@ -1,0 +1,53 @@
+---
+- name: Configure Traefik service
+  become: true
+  ansible.builtin.copy:
+    src: traefik-config.yaml
+    dest: /var/lib/rancher/k3s/server/manifests/traefik-config.yaml
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Wait for Traefik service configuration
+  become: true
+  ansible.builtin.command:
+    argv:
+      - k3s
+      - kubectl
+      - wait
+      - "--for=jsonpath={.spec.type}=ClusterIP"
+      - service/traefik
+      - --namespace=kube-system
+      - --timeout=120s
+  register: traefik_status
+  until: traefik_status.rc == 0
+  retries: 3
+  delay: 5
+  changed_when: false
+
+- name: Install Traefik forwarding service
+  become: true
+  ansible.builtin.copy:
+    src: traefik-forward.service
+    dest: /etc/systemd/system/traefik-forward.service
+    owner: root
+    group: root
+    mode: "0644"
+  register: forwarding_service
+
+- name: Enable Traefik forwarding service
+  become: true
+  ansible.builtin.systemd_service:
+    name: traefik-forward
+    daemon_reload: true
+    enabled: true
+    state: "{{ 'restarted' if forwarding_service.changed else 'started' }}"
+
+- name: Wait for HTTP and HTTPS ports
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ item }}"
+    timeout: 120
+  loop:
+    - 80
+    - 443

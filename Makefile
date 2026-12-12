@@ -27,3 +27,9 @@ help:
 	@echo "make doctor     - Check workstation health"
 	@echo "make update     - Update system packages"
 	@echo "make help       - Display available commands"
+	@echo "make trust-windows - Import local CA into Windows"
+
+.PHONY: trust-windows
+
+trust-windows:
+	bash scripts/trust-windows.sh

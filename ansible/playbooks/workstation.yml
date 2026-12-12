@@ -9,3 +9,5 @@
     - kubernetes
     - helm
     - k9s
+    - networking
+    - certificates

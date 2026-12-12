@@ -1,0 +1,15 @@
+[Unit]
+Description=Workstation Traefik Port Forwarding
+After=k3s.service
+Requires=k3s.service
+PartOf=k3s.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/k3s kubectl port-forward --namespace kube-system --address 127.0.0.1 svc/traefik 80:80 443:443
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
