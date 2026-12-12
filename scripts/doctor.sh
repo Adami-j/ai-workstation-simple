@@ -32,7 +32,37 @@ check "Kubernetes Nodes" kubectl wait \
     --for=condition=Ready nodes --all --timeout=10s
 check "Helm" helm version
 check "K9s" k9s version
+# Networking
+check "Traefik service" kubectl get svc traefik -n kube-system
+check "Traefik forwarding" systemctl is-active --quiet traefik-forward
 
+# Certificates
+PKI_DIR="$HOME/.local/share/ai-workstation/pki"
+
+check "Root CA certificate" test -f "$PKI_DIR/rootCA.pem"
+check "Wildcard certificate" test -f "$PKI_DIR/wildcard.pem"
+check "Wildcard certificate validity" openssl x509 \
+    -checkend 0 -noout -in "$PKI_DIR/wildcard.pem"
+
+check "Kubernetes TLS secret" kubectl get secret workstation-tls -n kube-system
+check "Traefik TLS store" kubectl get tlsstore default -n kube-system
+
+# Headlamp
+check "Headlamp deployment" kubectl rollout status \
+    deployment/headlamp -n headlamp --timeout=30s
+
+check "Headlamp service" kubectl get svc headlamp -n headlamp
+check "Headlamp ingress" kubectl get ingress headlamp -n headlamp
+check "Headlamp service account" kubectl get sa workstation-admin -n headlamp
+
+# HTTPS connectivity
+check "Headlamp HTTPS endpoint" curl \
+    --fail --silent --show-error \
+    --max-time 10 \
+    --noproxy '*' \
+    --cacert "$PKI_DIR/rootCA.pem" \
+    --resolve k8s.dev.localhost:443:127.0.0.1 \
+    https://k8s.dev.localhost/
 echo
 
 if (( errors > 0 )); then
