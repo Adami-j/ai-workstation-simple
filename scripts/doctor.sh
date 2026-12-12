@@ -32,6 +32,9 @@ check "Kubernetes Nodes" kubectl wait \
     --for=condition=Ready nodes --all --timeout=10s
 check "Helm" helm version
 check "K9s" k9s version
+check "SOPS" sops --version --disable-version-check
+check "age" age --version
+check "age-keygen" age-keygen --version
 # Networking
 check "Traefik service" kubectl get svc traefik -n kube-system
 check "Traefik forwarding" systemctl is-active --quiet traefik-forward

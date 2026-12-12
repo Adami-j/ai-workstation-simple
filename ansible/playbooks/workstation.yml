@@ -9,6 +9,7 @@
     - kubernetes
     - helm
     - k9s
+    - secrets
     - networking
     - certificates
     - headlamp

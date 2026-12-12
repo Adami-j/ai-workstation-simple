@@ -32,6 +32,7 @@ running on Ubuntu 26.04 LTS through WSL2.
 | Kubernetes | K3s |
 | Package management | Helm |
 | Kubernetes management | K9s |
+| Kubernetes secrets | SOPS and age |
 | Web-based Kubernetes management | Headlamp |
 | Ingress controller | Traefik |
 | Local certificates | mkcert |
@@ -254,6 +255,56 @@ kubectl get nodes \
 GPU access and CUDA computation have been validated
 on an NVIDIA GeForce RTX 5080.
 
+## Kubernetes Secrets
+
+Ansible installs SOPS and age. No Vault or in-cluster operator is needed.
+Commit encrypted manifests only; Kubernetes applications consume ordinary
+`Secret` objects.
+
+`make doctor` checks that `sops`, `age`, and `age-keygen` are available.
+It does not require a private key or attempt to decrypt anything.
+
+From the repository root, create a key once as your workstation user:
+
+```bash
+age_key="${XDG_CONFIG_HOME:-$HOME/.config}/sops/age/keys.txt"
+install -d -m 700 "$(dirname "$age_key")"
+(umask 077; age-keygen -o "$age_key")
+```
+
+Skip key generation if you already have a key, or restore your backup to that
+path. Keep a protected backup of the private key outside this repository.
+Copy [.sops.yaml.example](.sops.yaml.example) to `.sops.yaml` and replace
+`AGE_PUBLIC_RECIPIENT` with the output of `age-keygen -y "$age_key"`.
+The recipient is public; the key file is not.
+
+Create and deploy a disposable secret with a dummy value. Set `context`
+to the intended local K3s context from `kubectl config get-contexts`:
+
+```bash
+set -o pipefail
+context=default
+name="sops-smoke-test-$(date +%s)-$$"
+manifest="secrets/$name.enc.yaml"
+mkdir -p secrets
+kubectl --context "$context" -n default create secret generic "$name" \
+  --from-literal=example=demo --dry-run=client -o yaml |
+  sops encrypt --filename-override "$manifest" /dev/stdin > "$manifest"
+
+sops decrypt "$manifest" |
+  kubectl --context "$context" -n default apply --server-side -f -
+
+kubectl --context "$context" -n default get secret "$name"
+kubectl --context "$context" -n default delete secret "$name"
+rm "$manifest"
+```
+
+For real secrets, use `sops edit secrets/<name>.enc.yaml` rather than typing
+values into shell commands. Use `data` with base64-encoded values for
+server-side apply; `stringData` does not work well with it. Keep the secret's
+name and keys stable if you later change how CI/CD or Ops provisions it.
+SOPS protects the manifest in Git, not the copy stored in Kubernetes.
+
 ## Available Commands
 
 | Command | Description |
@@ -320,7 +371,7 @@ on an NVIDIA GeForce RTX 5080.
 
 ## Version Management
 
-K3s, Helm, K9s and Headlamp installation versions are managed in:
+K3s, Helm, K9s, SOPS and Headlamp installation versions are managed in:
 
 ```text
 ansible/inventory/group_vars/all.yml

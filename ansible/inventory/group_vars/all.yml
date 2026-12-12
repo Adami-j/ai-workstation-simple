@@ -10,6 +10,10 @@ helm_version: "v4.3.3"
 k9s_version: "v0.60.0"
 k9s_checksum: "sha256:f597c9a94fbf76b299f468c407dfd9bb873942054197adac36f03fa9d791930a"
 
+# SOPS (Linux amd64)
+sops_version: "v3.13.3"
+sops_checksum: "sha256:e5bec3346a873ae91d871550f3e698c1aad962aff462a080e40f25fde17fef6b"
+
 # Local networking
 workstation_domain: "dev.localhost"
 
