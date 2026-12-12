@@ -1,0 +1,28 @@
+---
+- name: Deploy Headlamp resources
+  become: true
+  ansible.builtin.command:
+    cmd: k3s kubectl apply -f -
+    stdin: "{{ lookup('ansible.builtin.template', 'headlamp.yml.j2') }}"
+  register: headlamp_resources
+  changed_when: >
+    'created' in headlamp_resources.stdout or
+    'configured' in headlamp_resources.stdout
+
+- name: Wait for Headlamp deployment
+  become: true
+  ansible.builtin.command:
+    cmd: >
+      k3s kubectl rollout status
+      deployment/headlamp
+      --namespace headlamp
+      --timeout=30s
+  register: headlamp_status
+  until: headlamp_status.rc == 0
+  retries: 20
+  delay: 5
+  changed_when: false
+
+- name: Display Headlamp address
+  ansible.builtin.debug:
+    msg: "Headlamp is available at https://{{ headlamp_hostname }}"

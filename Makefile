@@ -28,8 +28,15 @@ help:
 	@echo "make update     - Update system packages"
 	@echo "make help       - Display available commands"
 	@echo "make trust-windows - Import local CA into Windows"
+	@echo "make headlamp-token - Generate Headlamp login token"
 
 .PHONY: trust-windows
 
 trust-windows:
 	bash scripts/trust-windows.sh
+
+.PHONY: headlamp-token
+
+headlamp-token:
+	@kubectl create token workstation-admin \
+		--namespace headlamp --duration=1h

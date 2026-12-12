@@ -15,3 +15,7 @@ workstation_domain: "dev.localhost"
 
 # Certificates
 workstation_pki_dir: "{{ ansible_facts['env']['HOME'] }}/.local/share/ai-workstation/pki"
+
+# Headlamp
+headlamp_version: "0.46.0"
+headlamp_hostname: "k8s.{{ workstation_domain }}"
