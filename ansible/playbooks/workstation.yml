@@ -12,3 +12,4 @@
     - networking
     - certificates
     - headlamp
+    - kubernetes_gpu

@@ -19,3 +19,6 @@ workstation_pki_dir: "{{ ansible_facts['env']['HOME'] }}/.local/share/ai-worksta
 # Headlamp
 headlamp_version: "0.46.0"
 headlamp_hostname: "k8s.{{ workstation_domain }}"
+
+# Kubernetes GPU
+nvidia_device_plugin_version: "0.19.2"

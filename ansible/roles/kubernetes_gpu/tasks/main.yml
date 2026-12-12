@@ -1,0 +1,48 @@
+---
+- name: Deploy NVIDIA Device Plugin
+  become: true
+  ansible.builtin.command:
+    cmd: k3s kubectl apply -f -
+    stdin: >-
+      {{ lookup('ansible.builtin.template',
+      'nvidia-device-plugin.yml.j2') }}
+  register: nvidia_device_plugin
+  changed_when: >
+    'created' in nvidia_device_plugin.stdout or
+    'configured' in nvidia_device_plugin.stdout
+
+- name: Wait for NVIDIA Device Plugin
+  become: true
+  ansible.builtin.command:
+    cmd: >
+      k3s kubectl rollout status
+      daemonset/nvidia-device-plugin
+      --namespace kube-system
+      --timeout=30s
+  register: nvidia_plugin_status
+  until: nvidia_plugin_status.rc == 0
+  retries: 20
+  delay: 5
+  changed_when: false
+
+- name: Wait for allocatable GPU
+  become: true
+  ansible.builtin.command:
+    argv:
+      - k3s
+      - kubectl
+      - get
+      - nodes
+      - "-o"
+      - 'jsonpath={.items[0].status.allocatable.nvidia\.com/gpu}'
+  register: kubernetes_gpu_count
+  until:
+    - kubernetes_gpu_count.rc == 0
+    - kubernetes_gpu_count.stdout | int > 0
+  retries: 20
+  delay: 5
+  changed_when: false
+
+- name: Display available GPU count
+  ansible.builtin.debug:
+    msg: "Kubernetes allocatable GPUs: {{ kubernetes_gpu_count.stdout }}"

@@ -1,0 +1,28 @@
+---
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: nvidia-device-plugin
+  namespace: kube-system
+spec:
+  repo: https://nvidia.github.io/k8s-device-plugin
+  chart: nvidia-device-plugin
+  version: "{{ nvidia_device_plugin_version }}"
+  targetNamespace: kube-system
+
+  valuesContent: |-
+    fullnameOverride: nvidia-device-plugin
+
+    runtimeClassName: nvidia
+
+    failOnInitError: true
+    migStrategy: none
+    deviceListStrategy: envvar
+
+    affinity: null
+
+    gfd:
+      enabled: false
+
+    nfd:
+      enabled: false
