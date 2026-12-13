@@ -1,264 +1,104 @@
 # AI Workstation Simple
 
-A reproducible, lightweight AI development workstation
-running on Ubuntu 26.04 LTS through WSL2.
+A local AI development workstation for Ubuntu 26.04 LTS on WSL2. Ansible
+sets up Docker and Compose, K3s with Helm and K9s, NVIDIA GPU support, and
+local HTTPS for Kubernetes apps.
 
-## Objectives
+[Quick start](#quick-start) · [Web interfaces](#web-interfaces) ·
+[Common commands](#common-commands) · [Configuration](#configuration) ·
+[Troubleshooting](#troubleshooting)
 
-- Automated workstation provisioning
-- Container-first development
-- Local Kubernetes environment
-- NVIDIA GPU acceleration
-- Reproducible installations
-- Minimal host dependencies
-- Automated validation and diagnostics
-- Web-based Kubernetes administration
-- Local HTTPS routing for Kubernetes applications
-- Automated local certificate provisioning
-- Native GPU allocation for Kubernetes workloads
-- CUDA compute support
+## Quick start
 
-## Technology Stack
+**Before you start:** Use Ubuntu 26.04 LTS (amd64) on WSL2 with systemd,
+Windows interoperability, and Git. For GPU workloads, use a compatible NVIDIA
+GPU and Windows driver. Keep ports 80 and 443 free. Docker Desktop is not required.
 
-| Component | Technology |
-|-----------|------------|
-| Operating system | Ubuntu 26.04 LTS |
-| Virtualization | WSL2 |
-| Provisioning | Ansible Core |
-| Automation | Bash / Make |
-| Container engine | Docker Engine |
-| Container orchestration | Docker Compose |
-| GPU acceleration | NVIDIA Container Toolkit |
-| Kubernetes | K3s |
-| Package management | Helm |
-| Kubernetes management | K9s |
-| Kubernetes secrets | SOPS and age |
-| Web-based Kubernetes management | Headlamp |
-| Ingress controller | Traefik |
-| Local certificates | mkcert |
-| Persistent network forwarding | Systemd |
-| Continuous integration | GitHub Actions |
-| Kubernetes GPU management | NVIDIA Device Plugin |
-| Kubernetes GPU runtime | NVIDIA Container Runtime |
+1. In Ubuntu, clone and provision the workstation:
 
-## Prerequisites
+   ```bash
+   git clone https://github.com/Adami-j/ai-workstation-simple.git
+   cd ai-workstation-simple
+   bash bootstrap.sh
+   export PATH="$HOME/.local/bin:$PATH"
+   make check
+   make install
+   ```
 
-- Windows with WSL2 enabled
-- Ubuntu 26.04 LTS
-- Systemd enabled
-- Git
-- NVIDIA GPU and compatible Windows driver
-- Windows interoperability enabled in WSL
-- Available HTTP and HTTPS ports (80 and 443)
+2. Restart the Ubuntu WSL distribution so group permissions take effect.
+   In PowerShell, use `wsl --list --verbose` to find its name, then
+   `wsl --terminate <distribution-name>` and reopen Ubuntu.
+3. Back in the repository, trust the local HTTPS CA and check the installation:
 
-Docker Desktop is not required.
+   ```bash
+   make trust-windows
+   make doctor
+   ```
 
-## Installation
+4. Open [Service Lab](https://main.localhost/) in your Windows browser.
 
-Clone the repository:
+## Web interfaces
 
-```bash
-git clone <repository-url>
-cd ai-workstation-simple
-```
+| App | Open | Use it to |
+| --- | --- | --- |
+| Service Lab | [main.localhost](https://main.localhost/) | Find web apps published in the cluster. |
+| Headlamp | [k8s.dev.localhost](https://k8s.dev.localhost/) | Manage Kubernetes. Run `make headlamp-token` and paste the token into the login screen. |
 
-Install the prerequisites:
+<img src="ansible/roles/service_directory/files/lab-axolotl.webp" alt="The Service Lab axolotl in a lab coat and safety goggles, holding a mint-green flask" width="180">
+
+Service Lab discovers Traefik routes across all Kubernetes namespaces on every
+page load, regardless of which repository deployed them. Links open in a new
+tab. The directory shows configured routes, not service health.
+
+**Publish an app:** Give it a Traefik Ingress with a concrete hostname such as
+`grafana.dev.localhost`. A Traefik IngressRoute also works with a literal
+`Host`, optionally combined with `Path` or `PathPrefix`. A ClusterIP service
+without a web route or a temporary port-forward will not appear.
+
+**Redeploy just Service Lab** from the repository root:
 
 ```bash
-bash bootstrap.sh
+(cd ansible && ansible-playbook playbooks/workstation.yml --tags service_directory)
 ```
 
-Validate and provision the workstation:
+The Headlamp token is valid for one hour and grants full cluster administration.
+Use it only on a personal development cluster. Never commit it or any private key.
 
-```bash
-make check
-make install
-```
+## Common commands
 
-Restart the WSL session to refresh user permissions.
+| Command | What it does |
+| --- | --- |
+| `make bootstrap` | Install the prerequisites (same as `bash bootstrap.sh`, once Make is available). |
+| `make check` | Check Ansible playbook syntax. |
+| `make install` | Provision or reapply the workstation configuration. |
+| `make trust-windows` | Trust the local CA for the current Windows user. |
+| `make doctor` | Diagnose the workstation. |
+| `make headlamp-token` | Generate a temporary Headlamp admin token. |
+| `make update` | Update system packages. |
+| `make help` | List commands. |
 
-Import the local certificate authority into Windows:
+## Configuration
 
-```bash
-make trust-windows
-```
+- **Versions and hostnames:** Edit [Ansible inventory variables](ansible/inventory/group_vars/all.yml)
+  for K3s, Helm, K9s, SOPS, Headlamp, the NVIDIA device plugin, and local hostnames.
+  [Bootstrap](bootstrap.sh) pins Ansible Core. Traefik is bundled with K3s.
+- **Provisioning:** [Workstation playbook](ansible/playbooks/workstation.yml) and
+  [Ansible roles](ansible/roles/). Package updates use the
+  [maintenance playbook](ansible/playbooks/maintenance.yml). Existing K3s and Helm
+  installations are not automatically upgraded.
+- **Networking:** A systemd service forwards `127.0.0.1:80` and `:443` to Traefik in
+  K3s. ServiceLB is disabled on new installs; `LoadBalancer` services need another
+  implementation. Docker and K3s use separate container runtimes.
+- **HTTPS:** mkcert stores certificates and keys in
+  `~/.local/share/ai-workstation/pki/`. Traefik uses a wildcard certificate for
+  `dev.localhost` and `*.dev.localhost`; Service Lab has its own certificate for
+  `main.localhost` and redirects HTTP to HTTPS. Certificates are not renewed
+  automatically. Windows trust is an explicit step.
 
-Validate the workstation:
+### Run GPU workloads
 
-```bash
-make doctor
-```
-
-## Architecture
-
-```text
-Windows
-│
-├── Web Browser
-│   └── https://*.dev.localhost
-│
-└── WSL2
-    └── Ubuntu 26.04 LTS
-        │
-        ├── Docker Engine
-        │   ├── Docker Compose
-        │   └── NVIDIA Container Toolkit
-        │
-        ├── Systemd
-        │   └── Traefik Port Forwarding
-        │       ├── HTTP  : 80
-        │       └── HTTPS : 443
-        │
-        └── K3s
-            ├── Containerd
-            ├── Helm Controller
-            ├── Traefik
-            │   ├── Ingress Routing
-            │   └── Wildcard TLS Certificate
-            ├── Headlamp
-            └── Application Workloads
-```
-
-Docker Engine and K3s use separate container runtimes.
-
-Kubernetes applications can be exposed through Traefik using
-local HTTPS domains without configuring individual port forwards.
-
-## Local Networking
-
-Traefik is deployed as a Kubernetes ClusterIP service.
-
-A persistent systemd service forwards local HTTP and HTTPS
-traffic to Traefik.
-
-| Protocol | Address | Port |
-|----------|---------|------|
-| HTTP | 127.0.0.1 | 80 |
-| HTTPS | 127.0.0.1 | 443 |
-
-The forwarding service starts automatically with the workstation.
-
-K3s ServiceLB is disabled on new installations to avoid
-conflicts with local HTTP and HTTPS ports.
-
-The default local domain is:
-
-```text
-dev.localhost
-```
-
-Applications can use dedicated subdomains:
-
-```text
-k8s.dev.localhost
-grafana.dev.localhost
-argocd.dev.localhost
-mlflow.dev.localhost
-```
-
-Headlamp and the service directory are provisioned by this repository.
-The other domains are examples for future application deployments.
-
-## Local HTTPS Certificates
-
-The workstation uses mkcert to generate a local certificate
-authority and a wildcard TLS certificate.
-
-The certificate covers:
-
-```text
-dev.localhost
-*.dev.localhost
-```
-
-Certificates are stored outside the Git repository:
-
-```text
-~/.local/share/ai-workstation/pki/
-├── rootCA.pem
-├── rootCA-key.pem
-├── wildcard.pem
-└── wildcard-key.pem
-```
-
-The wildcard certificate is stored in a Kubernetes TLS secret
-and configured as the default Traefik certificate through a TLSStore.
-
-### Windows Certificate Trust
-
-Import the local certificate authority into the current Windows
-user's trusted root certificate store:
-
-```bash
-make trust-windows
-```
-
-This operation is intentionally separate from workstation
-provisioning because it modifies the Windows security configuration.
-
-Private certificate keys must never be committed to Git or shared.
-
-## Web Interfaces
-
-| Application | URL |
-|-------------|-----|
-| Headlamp | https://k8s.dev.localhost |
-| Service directory | https://main.localhost |
-
-### Service directory
-
-Open [main.localhost](https://main.localhost) for a single page of web interfaces
-published through the workstation's Traefik. On each load, the directory reads
-Ingress and IngressRoute resources across all namespaces, regardless of which
-repository deployed them. Each entry shows the application, its URL and its
-namespace. Links open in a new tab so the directory stays open.
-
-To list an application, publish its HTTP service through Traefik with a concrete
-hostname (for example, `grafana.dev.localhost`). IngressRoutes can use a literal
-`Host`, optionally combined with `Path` or `PathPrefix`. Services with no web route
-(such as ClusterIP-only backends and temporary port-forwards) are not listed.
-The directory shows configured routes, not service health.
-
-The standard `make install` provisions the directory. On an already configured
-workstation, apply just this role:
-
-```sh
-cd ansible
-ansible-playbook playbooks/workstation.yml --tags service_directory
-```
-
-The directory uses the existing workstation CA; HTTP requests redirect to
-HTTPS.
-
-### Headlamp Authentication
-
-Headlamp provides a web-based interface for Kubernetes administration.
-
-Generate a temporary authentication token:
-
-```bash
-make headlamp-token
-```
-
-Open:
-
-```text
-https://k8s.dev.localhost
-```
-
-Use the generated token to authenticate.
-
-The token is requested with a validity of one hour and provides
-cluster administration permissions through Kubernetes RBAC.
-
-## Kubernetes GPU Support
-
-Kubernetes GPU workloads are supported through the NVIDIA
-Container Runtime and NVIDIA Device Plugin.
-
-The default container runtime remains unchanged.
-GPU workloads explicitly select the NVIDIA RuntimeClass
-and request GPU resources.
+Select the NVIDIA RuntimeClass and request a GPU in the pod spec. The default
+runtime stays unchanged, and GPU sharing and time-slicing are not configured.
 
 ```yaml
 spec:
@@ -271,41 +111,37 @@ spec:
           nvidia.com/gpu: 1
 ```
 
-Check allocatable GPU resources:
+Check what Kubernetes can allocate:
 
 ```bash
 kubectl get nodes \
-    -o custom-columns='NAME:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu'
+  -o custom-columns='NAME:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu'
 ```
 
-GPU access and CUDA computation have been validated
-on an NVIDIA GeForce RTX 5080.
+### Manage secrets with SOPS and age
 
-## Kubernetes Secrets
+Ansible installs SOPS and age. Commit only encrypted manifests; workloads still
+consume ordinary Kubernetes Secrets. No Vault or in-cluster operator is needed.
 
-Ansible installs SOPS and age. No Vault or in-cluster operator is needed.
-Commit encrypted manifests only; Kubernetes applications consume ordinary
-`Secret` objects.
+1. Generate a key once as your workstation user, or restore your existing key:
 
-`make doctor` checks that `sops`, `age`, and `age-keygen` are available.
-It does not require a private key or attempt to decrypt anything.
+   ```bash
+   age_key="${XDG_CONFIG_HOME:-$HOME/.config}/sops/age/keys.txt"
+   install -d -m 700 "$(dirname "$age_key")"
+   (umask 077; age-keygen -o "$age_key")
+   ```
 
-From the repository root, create a key once as your workstation user:
+2. Copy the [example SOPS config](.sops.yaml.example) to `.sops.yaml`. Replace
+   `AGE_PUBLIC_RECIPIENT` with the output of `age-keygen -y "$age_key"`. Back up
+   the private key outside this repository.
+3. Edit encrypted files with `sops edit secrets/<name>.enc.yaml`. To deploy, pipe
+   `sops decrypt` into `kubectl apply` using the intended local context. Use
+   base64-encoded `data`, not `stringData`, with server-side apply.
 
-```bash
-age_key="${XDG_CONFIG_HOME:-$HOME/.config}/sops/age/keys.txt"
-install -d -m 700 "$(dirname "$age_key")"
-(umask 077; age-keygen -o "$age_key")
-```
+<details>
+<summary>Try a disposable secret with a dummy value</summary>
 
-Skip key generation if you already have a key, or restore your backup to that
-path. Keep a protected backup of the private key outside this repository.
-Copy [.sops.yaml.example](.sops.yaml.example) to `.sops.yaml` and replace
-`AGE_PUBLIC_RECIPIENT` with the output of `age-keygen -y "$age_key"`.
-The recipient is public; the key file is not.
-
-Create and deploy a disposable secret with a dummy value. Set `context`
-to the intended local K3s context from `kubectl config get-contexts`:
+Check `kubectl config get-contexts` and set `context` to your local K3s context:
 
 ```bash
 set -o pipefail
@@ -325,267 +161,69 @@ kubectl --context "$context" -n default delete secret "$name"
 rm "$manifest"
 ```
 
-For real secrets, use `sops edit secrets/<name>.enc.yaml` rather than typing
-values into shell commands. Use `data` with base64-encoded values for
-server-side apply; `stringData` does not work well with it. Keep the secret's
-name and keys stable if you later change how CI/CD or Ops provisions it.
-SOPS protects the manifest in Git, not the copy stored in Kubernetes.
+</details>
 
-## Available Commands
+## Troubleshooting
 
-| Command | Description |
-|---------|-------------|
-| `make bootstrap` | Install prerequisites |
-| `make install` | Provision the workstation |
-| `make check` | Validate Ansible playbooks |
-| `make doctor` | Check workstation health |
-| `make update` | Update system packages |
-| `make trust-windows` | Import the local CA into Windows |
-| `make headlamp-token` | Generate a temporary Headlamp administration token |
-| `make help` | Display available commands |
+Start with `make doctor`. It checks tools and services, including the SOPS and
+age binaries, without accessing private keys.
 
-## Project Structure
+| Symptom | Check |
+| --- | --- |
+| Permission denied after install | Restart the Ubuntu WSL distribution so group membership takes effect. |
+| Browser does not trust local HTTPS | Run `make trust-windows` from WSL, then retry in the Windows browser. |
+| Neither web interface opens | Check `systemctl is-active traefik-forward` and verify ports 80 and 443 are free. |
+| An app is missing from Service Lab | Check `kubectl get ingress,ingressroute -A` for its Traefik route and concrete hostname. |
+| Headlamp rejects the token | Run `make headlamp-token` again; tokens expire after one hour. |
 
-```text
-.
-├── .github/
-│   └── workflows/
-│       └── validate.yml
-├── ansible/
-│   ├── ansible.cfg
-│   ├── inventory/
-│   │   ├── localhost.yml
-│   │   └── group_vars/
-│   │       └── all.yml
-│   ├── playbooks/
-│   │   ├── workstation.yml
-│   │   └── maintenance.yml
-│   └── roles/
-│       ├── common/
-│       ├── docker/
-│       ├── gpu/
-│       ├── kubernetes/
-│       ├── helm/
-│       ├── k9s/
-│       ├── networking/
-│       ├── certificates/
-│       ├── kubernetes_gpu/
-│       └── headlamp/
-├── scripts/
-│   ├── doctor.sh
-│   └── trust-windows.sh
-├── bootstrap.sh
-├── Makefile
-└── README.md
-```
+<details>
+<summary>Functional smoke tests</summary>
 
-## Design Principles
-
-- Idempotent provisioning
-- Modular Ansible roles
-- Containerized development environments
-- Version-controlled configuration
-- Minimal host dependencies
-- No application dependencies on the host
-- No credentials stored in Git
-- Local-only network forwarding
-- Centralized HTTPS ingress routing
-- Explicit certificate trust configuration
-- Token-based Kubernetes administration
-- Private certificate keys stored outside the repository
-- Separation between workstation infrastructure and application workloads
-
-## Version Management
-
-K3s, Helm, K9s, SOPS and Headlamp installation versions are managed in:
-
-```text
-ansible/inventory/group_vars/all.yml
-```
-
-Local networking and domain configuration are also managed
-in this file.
-
-The Ansible Core version is managed in the bootstrap script.
-
-Traefik follows the version bundled with K3s.
-
-System packages follow the APT update lifecycle.
-
-## Continuous Integration
-
-GitHub Actions validates:
-
-- Bash scripts using ShellCheck
-- Ansible playbook syntax
-
-Functional validation is performed locally using `make doctor`
-and functional smoke tests.
-
-CI does not perform full workstation provisioning.
-
-## Clean Installation Testing
-
-The v1.0.0 workstation has been successfully provisioned and tested
-on a fresh Ubuntu 26.04 LTS WSL2 distribution.
-
-Full clean installation validation of v1.1.0 is pending.
-
-Before testing, stop other WSL distributions to avoid
-potential networking and Kubernetes port conflicts.
-
-### Validation
-
-```bash
-bash bootstrap.sh
-make check
-make install
-```
-
-Restart the WSL session to refresh user permissions.
-
-```bash
-make trust-windows
-make doctor
-make install
-```
-
-Running the installation twice helps verify provisioning
-idempotence.
-
-### Functional Smoke Tests
-
-#### Docker
+**Docker, NVIDIA, Kubernetes and Helm** (these commands pull test images):
 
 ```bash
 docker run --rm hello-world
-```
-
-#### NVIDIA GPU
-
-```bash
 docker run --rm --gpus all ubuntu:24.04 nvidia-smi
-```
-
-#### Kubernetes
-
-```bash
 kubectl run smoke-test --image=nginx:alpine
 kubectl wait --for=condition=Ready pod/smoke-test --timeout=120s
 kubectl delete pod smoke-test
-```
-
-#### Helm
-
-```bash
 helm list --all-namespaces
 ```
 
-#### Traefik
+**Traefik, certificates and Headlamp** from WSL:
 
 ```bash
 kubectl get svc traefik -n kube-system
 systemctl is-active traefik-forward
-```
-
-#### Local HTTPS Certificates
-
-```bash
 kubectl get tlsstore -n kube-system
 kubectl get secret workstation-tls -n kube-system
+kubectl rollout status deployment/headlamp -n headlamp --timeout=120s
+curl -fsS -o /dev/null \
+  --cacert "$HOME/.local/share/ai-workstation/pki/rootCA.pem" \
+  --resolve main.localhost:443:127.0.0.1 \
+  https://main.localhost/
 ```
 
-#### HTTPS Routing from WSL
-
-```bash
-curl -I \
-    --cacert "$HOME/.local/share/ai-workstation/pki/rootCA.pem" \
-    --resolve k8s.dev.localhost:443:127.0.0.1 \
-    https://k8s.dev.localhost
-```
-
-#### HTTPS Routing from Windows
-
-Run the following command in PowerShell:
+**HTTPS from Windows**, after importing the CA:
 
 ```powershell
-curl.exe --ssl-revoke-best-effort -I https://k8s.dev.localhost
+curl.exe --ssl-revoke-best-effort --fail --silent --show-error --output NUL https://main.localhost/
 ```
 
-The `--ssl-revoke-best-effort` option allows Windows Schannel
-to handle unavailable certificate revocation information
-without disabling certificate trust verification.
+Open [Headlamp](https://k8s.dev.localhost/) and sign in with a temporary token
+to verify browser access.
 
-#### Headlamp
+</details>
 
-```bash
-kubectl get pods,svc,ingress -n headlamp
-kubectl rollout status deployment/headlamp \
-    --namespace headlamp \
-    --timeout=120s
-```
+## Scope and validation
 
-Verify that the Headlamp web interface is accessible and
-that authentication succeeds using a temporary token.
+This is a personal development workstation, not a production or shared
+cluster. Keep AI runtimes, databases, and project-specific dependencies in
+their own repositories and deploy them as containers or Kubernetes workloads.
 
-### Tested Environment
-
-| Component | Version |
-|-----------|---------|
-| Operating system | Ubuntu 26.04 LTS |
-| Virtualization | WSL2 |
-| GPU | NVIDIA GeForce RTX 5080 |
-| Docker Engine | 29.10.2 |
-| Ansible Core | 2.22.1 |
-| K3s | v1.37.3+k3s1 |
-| Helm | v4.3.3 |
-| K9s | v0.60.0 |
-| Traefik | v3.7.19 |
-
-The configured Headlamp chart version is `0.46.0`.
-Its inclusion in the fully tested environment is pending
-v1.1.0 validation.
-
-## Security
-
-The workstation is designed for personal, local development.
-
-- Kubernetes access is restricted through RBAC.
-- Headlamp requires an authentication token.
-- Traefik forwarding binds to the local loopback interface.
-- HTTPS certificates are generated locally.
-- Windows certificate trust requires explicit user action.
-- Private keys and authentication tokens must never be committed to Git.
-
-The Headlamp administration service account has full cluster
-administration permissions and is not intended for shared
-or production environments.
-
-## Known Limitations
-
-- Currently targets WSL2 and NVIDIA GPUs on amd64.
-- GPU workloads must explicitly select the NVIDIA RuntimeClass.
-- GPU allocation is exclusive by default.
-- GPU sharing and time-slicing are not configured.
-- Existing K3s and Helm installations are not automatically upgraded.
-- CI does not perform full workstation provisioning.
-- Traefik relies on a persistent systemd-managed port-forward.
-- HTTP and HTTPS ports must be available on the workstation.
-- K3s ServiceLB is disabled on new installations.
-- Kubernetes LoadBalancer services require an alternative implementation.
-- Existing installations may require a WSL restart after networking changes.
-- Windows certificate trust requires an explicit command.
-- Automatic certificate renewal is not implemented.
-- Headlamp authentication uses a privileged Kubernetes service account.
-- Enterprise authentication through OIDC is not configured.
-- Full v1.1.0 clean installation validation is pending.
-
-## Project Scope
-
-This repository provides the foundational infrastructure
-required for a local AI development workstation.
-
-Application-specific dependencies, AI runtimes, databases,
-observability platforms and development environments should
-be managed in separate repositories and deployed as containers
-or Kubernetes workloads.
+[GitHub Actions](.github/workflows/validate.yml) checks Bash scripts with
+ShellCheck and validates Ansible syntax; it does not provision a workstation.
+Version 1.0.0 was tested on a clean Ubuntu 26.04 LTS WSL2 distribution. Full
+clean-install validation of v1.1.0 is pending. GPU access and CUDA computation
+were verified on a GeForce RTX 5080. To check idempotence during a clean-install
+test, run `make install` again after the first successful setup.
