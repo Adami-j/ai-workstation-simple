@@ -1,0 +1,157 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: service-directory
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: service-directory
+  namespace: service-directory
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: workstation-service-directory
+rules:
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses]
+    verbs: [list]
+  - apiGroups: [traefik.io]
+    resources: [ingressroutes]
+    verbs: [list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: workstation-service-directory
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: workstation-service-directory
+subjects:
+  - kind: ServiceAccount
+    name: service-directory
+    namespace: service-directory
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: service-directory
+  namespace: service-directory
+data:
+  directory.py: |
+{{ lookup('ansible.builtin.file', role_path ~ '/files/directory.py') | indent(4, true) }}
+  index.html: |
+{{ lookup('ansible.builtin.file', role_path ~ '/files/index.html') | indent(4, true) }}
+binaryData:
+  lab-axolotl.webp: {{ service_directory_illustration.content }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: service-directory
+  namespace: service-directory
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: service-directory
+  template:
+    metadata:
+      labels:
+        app: service-directory
+      annotations:
+        workstation/config-checksum: "{{ (lookup('ansible.builtin.file', role_path ~ '/files/directory.py') ~ lookup('ansible.builtin.file', role_path ~ '/files/index.html') ~ service_directory_illustration.content) | hash('sha256') }}"
+    spec:
+      serviceAccountName: service-directory
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: directory
+          image: docker.io/library/python:3.13-alpine
+          command: [python, -B, /app/directory.py]
+          env:
+            - name: DIRECTORY_HOST
+              value: "{{ service_directory_hostname }}"
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: application
+              mountPath: /app
+              readOnly: true
+      volumes:
+        - name: application
+          configMap:
+            name: service-directory
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: service-directory
+  namespace: service-directory
+spec:
+  selector:
+    app: service-directory
+  ports:
+    - port: 80
+      targetPort: http
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: service-directory-https
+  namespace: service-directory
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true
+---
+{% for entrypoint in ['web', 'websecure'] %}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: service-directory-{{ entrypoint }}
+  namespace: service-directory
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: {{ entrypoint }}
+{% if entrypoint == 'web' %}
+    traefik.ingress.kubernetes.io/router.middlewares: service-directory-service-directory-https@kubernetescrd
+{% else %}
+    traefik.ingress.kubernetes.io/router.tls: "true"
+{% endif %}
+spec:
+  ingressClassName: traefik
+{% if entrypoint == 'websecure' %}
+  tls:
+    - hosts: ["{{ service_directory_hostname }}"]
+      secretName: service-directory-tls
+{% endif %}
+  rules:
+    - host: "{{ service_directory_hostname }}"
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: service-directory
+                port:
+                  number: 80
+{% if not loop.last %}
+---
+{% endif %}
+{% endfor %}

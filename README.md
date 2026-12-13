@@ -156,7 +156,7 @@ argocd.dev.localhost
 mlflow.dev.localhost
 ```
 
-Only Headlamp is provisioned by this repository.
+Headlamp and the service directory are provisioned by this repository.
 The other domains are examples for future application deployments.
 
 ## Local HTTPS Certificates
@@ -203,6 +203,32 @@ Private certificate keys must never be committed to Git or shared.
 | Application | URL |
 |-------------|-----|
 | Headlamp | https://k8s.dev.localhost |
+| Service directory | https://main.localhost |
+
+### Service directory
+
+Open [main.localhost](https://main.localhost) for a single page of web interfaces
+published through the workstation's Traefik. On each load, the directory reads
+Ingress and IngressRoute resources across all namespaces, regardless of which
+repository deployed them. Each entry shows the application, its URL and its
+namespace. Links open in a new tab so the directory stays open.
+
+To list an application, publish its HTTP service through Traefik with a concrete
+hostname (for example, `grafana.dev.localhost`). IngressRoutes can use a literal
+`Host`, optionally combined with `Path` or `PathPrefix`. Services with no web route
+(such as ClusterIP-only backends and temporary port-forwards) are not listed.
+The directory shows configured routes, not service health.
+
+The standard `make install` provisions the directory. On an already configured
+workstation, apply just this role:
+
+```sh
+cd ansible
+ansible-playbook playbooks/workstation.yml --tags service_directory
+```
+
+The directory uses the existing workstation CA; HTTP requests redirect to
+HTTPS.
 
 ### Headlamp Authentication
 

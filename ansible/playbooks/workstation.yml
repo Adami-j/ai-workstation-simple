@@ -13,4 +13,6 @@
     - networking
     - certificates
     - headlamp
+    - role: service_directory
+      tags: [service_directory]
     - kubernetes_gpu

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ff">
+  <title>Service Lab · AI Workstation</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #302045;
+      --muted: #605471;
+      --purple: #603ea2;
+      --line: #dfd4ef;
+      --paper: #fffdff;
+      font: 100%/1.5 "Nunito", "Trebuchet MS", system-ui, sans-serif;
+      color: var(--ink);
+      background-color: #f8f5ff;
+      background-image: radial-gradient(#dfd3f0 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    body { margin: 0; }
+    main {
+      max-width: 67rem;
+      margin-inline: auto;
+      padding: clamp(1rem, 5vw, 3.5rem) clamp(1rem, 5vw, 2.5rem) 4rem;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(10rem, 19rem);
+      align-items: center;
+      gap: 1.5rem;
+      padding: clamp(1.5rem, 5vw, 3.5rem);
+      border: 1px solid var(--line);
+      border-radius: 2rem;
+      background:
+        radial-gradient(ellipse at 86% 68%, #e0f6eb 0, transparent 43%),
+        linear-gradient(120deg, #f3eaff, #fdf2f7);
+      box-shadow: 0 .45rem 0 #e9dff5;
+    }
+
+    h1 {
+      max-width: 10ch;
+      margin: 0 0 .8rem;
+      font-size: clamp(2.6rem, 7vw, 5.25rem);
+      font-weight: 850;
+      line-height: .98;
+      letter-spacing: -.065em;
+      text-wrap: balance;
+    }
+
+    h1 span { color: var(--purple); }
+    p { margin: 0; color: var(--muted); }
+    .hero p { max-width: 32ch; font-size: clamp(1rem, 2vw, 1.125rem); }
+
+    .mascot {
+      display: block;
+      width: 100%;
+      max-width: 19rem;
+      height: auto;
+      justify-self: center;
+      filter: drop-shadow(0 .55rem .65rem #50336b22);
+    }
+
+    section { margin-top: clamp(2.25rem, 5vw, 3.5rem); }
+    .section-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: .25rem 1rem;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: .7rem;
+    }
+
+    h2 { margin: 0; font-size: 1.5rem; letter-spacing: -.03em; }
+    .section-heading p { font-size: .9rem; }
+    [role="status"] {
+      margin-top: 1.25rem;
+      padding: 1rem;
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      background: var(--paper);
+    }
+
+    ul {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
+      gap: 1rem;
+      margin: 1rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li { --accent: #ebe0ff; min-width: 0; display: flex; }
+    li:nth-child(3n + 2) { --accent: #dcf4e7; }
+    li:nth-child(3n) { --accent: #ffe8de; }
+
+    li a {
+      flex: 1;
+      min-width: 0;
+      display: grid;
+      align-content: start;
+      gap: .6rem;
+      padding: 1.15rem 1.2rem;
+      border: 1px solid var(--line);
+      border-top: .45rem solid var(--accent);
+      border-radius: 1.1rem;
+      background: var(--paper);
+      box-shadow: 0 .25rem 0 #eae2f4;
+      color: inherit;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+      transition: background-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    li a:hover, li a:focus-visible {
+      background-color: #fbf7ff;
+      box-shadow: 0 .25rem 0 #d9c8ee;
+    }
+
+    a:focus-visible { outline: 2px solid var(--purple); outline-offset: 3px; }
+    a:hover strong { text-decoration: underline; }
+    strong { font-size: 1.2rem; line-height: 1.25; }
+    .service-url { font: .875rem/1.5 ui-monospace, monospace; color: var(--purple); }
+
+    .namespace {
+      justify-self: start;
+      padding: .2rem .65rem;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--ink);
+      font-size: .875rem;
+    }
+
+    @media (max-width: 36rem) {
+      .hero {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+      .hero h1, .hero p { margin-inline: auto; }
+      .mascot { width: min(60%, 12rem); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      li a { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <div>
+        <h1>Service <span>Lab</span></h1>
+        <p>Web interfaces from across your Kubernetes cluster, all in one place.</p>
+      </div>
+      <img class="mascot" src="/lab-axolotl.webp" alt="" width="660" height="604">
+    </header>
+    <section aria-labelledby="services">
+      <div class="section-heading">
+        <h2 id="services">Web services</h2>
+        <p>Links open in a new tab.</p>
+      </div>
+      <!-- DIRECTORY -->
+    </section>
+  </main>
+</body>
+</html>

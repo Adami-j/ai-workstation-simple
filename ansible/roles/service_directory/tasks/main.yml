@@ -1,0 +1,50 @@
+---
+- name: Generate the service directory certificate
+  ansible.builtin.command:
+    argv:
+      - mkcert
+      - -cert-file
+      - "{{ workstation_pki_dir }}/{{ service_directory_hostname }}.pem"
+      - -key-file
+      - "{{ workstation_pki_dir }}/{{ service_directory_hostname }}-key.pem"
+      - "{{ service_directory_hostname }}"
+    creates: "{{ workstation_pki_dir }}/{{ service_directory_hostname }}.pem"
+  environment:
+    CAROOT: "{{ workstation_pki_dir }}"
+
+- name: Read the service directory illustration
+  ansible.builtin.slurp:
+    src: "{{ role_path }}/files/lab-axolotl.webp"
+  delegate_to: localhost
+  register: service_directory_illustration
+
+- name: Deploy service directory resources
+  ansible.builtin.command:
+    cmd: k3s kubectl apply -f -
+    stdin: "{{ lookup('ansible.builtin.template', 'directory.yml.j2') }}"
+  register: service_directory_resources
+  changed_when: >-
+    'created' in service_directory_resources.stdout or
+    'configured' in service_directory_resources.stdout
+
+- name: Install the service directory TLS secret
+  ansible.builtin.shell:
+    cmd: |
+      set -o pipefail
+      k3s kubectl create secret tls service-directory-tls \
+        --namespace service-directory \
+        --cert={{ (workstation_pki_dir ~ '/' ~ service_directory_hostname ~ '.pem') | quote }} \
+        --key={{ (workstation_pki_dir ~ '/' ~ service_directory_hostname ~ '-key.pem') | quote }} \
+        --dry-run=client -o yaml |
+      k3s kubectl apply -f -
+    executable: /bin/bash
+  register: service_directory_tls
+  changed_when: >-
+    'created' in service_directory_tls.stdout or
+    'configured' in service_directory_tls.stdout
+  no_log: true
+
+- name: Wait for the service directory
+  ansible.builtin.command:
+    cmd: k3s kubectl -n service-directory rollout status deployment/service-directory --timeout=180s
+  changed_when: false
